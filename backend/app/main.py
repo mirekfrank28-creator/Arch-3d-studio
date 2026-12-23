@@ -10,11 +10,11 @@ ALLOWED = {"image/jpeg", "image/png", "image/webp"}
 MAX_BYTES = 20 * 1024 * 1024
 
 class JobMetadata(BaseModel):
-    subject: Literal["architecture"] = "architecture"
+    object_type: Literal["auto", "building", "vehicle", "person", "animal", "other"] = "auto"
     mode: Literal["single_image", "multi_view"] = "multi_view"
-    target_width_mm: float = Field(default=150, gt=10, le=500)
+    target_width_mm: float = Field(default=100, ge=10, le=500)
     add_base: bool = True
-    detail_level: Literal["balanced", "high", "ultra"] = "high"
+    detail: Literal["balanced", "high", "ultra"] = "high"
 
 @app.get("/api/health")
 async def health():
