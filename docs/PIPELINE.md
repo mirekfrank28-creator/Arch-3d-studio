@@ -1,13 +1,23 @@
-# Reconstruction pipeline
+# Reconstruction pipeline and zero-cost constraint
 
-## Single image
-Evaluate an image-to-3D model such as TRELLIS.2 as a candidate. Verify current license, VRAM needs, deployment constraints and mesh quality before committing. A single image cannot recover hidden surfaces or exact dimensions.
+## Non-negotiable project constraint
+The user operates the product from an iPhone in Safari and will not use paid services. Do not configure paid GPU instances, paid APIs, subscriptions, usage-based inference or paid storage. Never start a billable resource or ask for payment details.
 
-## Multiple views
-COLMAP / structure-from-motion can estimate camera poses and reconstruct geometry from overlapping photos. Use varied viewpoints, sharp images and sufficient overlap. Architectural scenes benefit from constraints for vertical lines, repeated window spacing, roof edges and known plan dimensions.
+## What is realistically free
+- The static mobile web app can be hosted on GitHub Pages at no charge within GitHub's published limits.
+- Open-source reconstruction software is free to use, but its compute still has to run somewhere.
+- Free hosted CPU/GPU environments may have queues, session limits, sleeping, quotas or terms that make them unsuitable as a reliable always-on production backend. A free software license does not mean free compute.
+- Do not claim that GitHub Pages runs Python, AI inference or long-running jobs. It serves static files only.
+- Before integrating any hosted inference provider, verify that it has a genuinely usable free tier for this workflow and does not require a paid upgrade. If no such option exists, keep the feature disabled and explain the limitation.
+
+## Multi-view reconstruction
+COLMAP is a free, open-source Structure-from-Motion and Multi-View Stereo pipeline. It can estimate camera poses and reconstruct geometry from overlapping photos. AliceVision / Meshroom is another open-source photogrammetry framework. These are candidate engines, not turnkey mobile cloud services. Validate compute availability and output quality before integration.
+
+## Single-image reconstruction
+A single photo cannot reveal hidden sides or exact dimensions. Any single-view model must mark unseen geometry as inferred. Evaluate candidate open-source image-to-3D models only after checking license, inference requirements, and a real no-cost way to run them.
 
 ## Architectural refinement
-For the first benchmark (Plzeň prison complex), preserve the radial arrangement of wings around the central domed hub, repeated windows, roof structures, perimeter wall and courtyard. Compare the model against aerial and ground-level references. Mark inferred areas as inferred.
+First benchmark: Plzeň prison complex. Preserve the radial arrangement of wings around the central domed hub, repeated windows, roof structures, perimeter wall and courtyard. Compare against aerial and ground-level references. Distinguish measured geometry from inferred geometry.
 
 ## Printable mesh validation
 - watertight/manifold check
@@ -17,3 +27,6 @@ For the first benchmark (Plzeň prison complex), preserve the radial arrangement
 - stable flat underside and optional plinth
 - split large model into printable modules if required
 - export STL in millimetres; retain GLB/OBJ for visual review
+
+## Product rule
+The iPhone/Safari interface is the only user-facing control surface. All compute infrastructure, if ever available at zero cost, stays behind the web app. Never ask the user to install desktop software or provide a computer/GPU.
