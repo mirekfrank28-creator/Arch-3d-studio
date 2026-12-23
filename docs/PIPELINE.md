@@ -16,8 +16,11 @@ COLMAP is a free, open-source Structure-from-Motion and Multi-View Stereo pipeli
 ## Single-image reconstruction
 A single photo cannot reveal hidden sides or exact dimensions. Any single-view model must mark unseen geometry as inferred. Evaluate candidate open-source image-to-3D models only after checking license, inference requirements, and a real no-cost way to run them.
 
-## Architectural refinement
-First benchmark: Plzeň prison complex. Preserve the radial arrangement of wings around the central domed hub, repeated windows, roof structures, perimeter wall and courtyard. Compare against aerial and ground-level references. Distinguish measured geometry from inferred geometry.
+## Universal object support
+The core pipeline must accept arbitrary object categories, not only buildings: household objects, products, vehicles, figurines, animals, machinery and architecture. Use category-specific refinement only as optional tools after generic shape reconstruction. Test on varied silhouettes and materials.
+
+## Architectural refinement benchmark
+The Plzeň prison complex is one demanding benchmark, not the product's only target. Preserve its radial wings, central domed hub, repeated windows, roof structures, perimeter wall and courtyard. Distinguish measured geometry from inferred geometry.
 
 ## Printable mesh validation
 - watertight/manifold check
