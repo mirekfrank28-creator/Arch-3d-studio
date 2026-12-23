@@ -96,7 +96,7 @@ async function uploadToTrellis(file){
   return {path:paths[0],url:paths[0],orig_name:file.name,size:file.size,mime_type:file.type,meta:{_type:'gradio.FileData'}};
 }
 async function trellisCall(endpoint,data){
-  const name=endpoint.replace(/^\\//,'');
+  const name=endpoint.replace(/^\//,'');
   const response=await fetch(TRELLIS+'/gradio_api/call/'+name,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data})});
   if(!response.ok)throw new Error('TRELLIS API '+endpoint+' odmítlo požadavek (HTTP '+response.status+').');
   const queued=await response.json();
@@ -104,8 +104,8 @@ async function trellisCall(endpoint,data){
   const resultResponse=await fetch(TRELLIS+'/gradio_api/call/'+name+'/'+queued.event_id);
   if(!resultResponse.ok)throw new Error('Nelze načíst výsledek úlohy TRELLIS (HTTP '+resultResponse.status+').');
   const stream=await resultResponse.text();
-  const complete=[...stream.matchAll(/event: complete\\s*\\ndata: (.+)/g)].pop();
-  const failure=[...stream.matchAll(/event: error\\s*\\ndata: (.+)/g)].pop();
+  const complete=[...stream.matchAll(/event: complete\s*\ndata: (.+)/g)].pop();
+  const failure=[...stream.matchAll(/event: error\s*\ndata: (.+)/g)].pop();
   if(failure)throw new Error('TRELLIS: '+failure[1]);
   if(!complete)throw new Error('TRELLIS úloha skončila bez výsledku: '+stream.slice(-400));
   return JSON.parse(complete[1]);
