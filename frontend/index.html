@@ -45,7 +45,7 @@ window.arch3dInspectGeometry=()=>{if(!exportScene)throw new Error('Model není n
 window.arch3dExportStl=targetMm=>{if(!exportScene||!sourceLargestMm)throw new Error('Nejdříve nahraj GLB model.');const clone=exportScene.clone(true);clone.updateMatrixWorld(true);const factor=(targetMm/sourceLargestMm)*1000;clone.scale.multiplyScalar(factor);clone.updateMatrixWorld(true);const data=exporter.parse(clone,{binary:true});const blob=new Blob([data],{type:'application/sla'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='arch3d-model.stl';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);};
 </script>
 <script type="module">
-import { Client } from 'https://esm.sh/@gradio/client@1.15.0';
+import { Client } from 'https://cdn.jsdelivr.net/npm/@gradio/client@1.15.0/+esm';
 const input=document.querySelector('#photos'),reconstructBtn=document.querySelector('#reconstruct'),aiStatus=document.querySelector('#aiStatus'),choosePhotos=document.querySelector('#choosePhotos'),list=document.querySelector('#filelist'),preview=document.querySelector('#preview'),quality=document.querySelector('#quality'),btn=document.querySelector('#prepare'),status=document.querySelector('#status');
 let urls=[];let photoRevision=0;let modelUrl=null;
 choosePhotos.addEventListener('click',()=>input.click());
@@ -107,7 +107,7 @@ async function loadGeneratedGlb(file){
 reconstructBtn.addEventListener('click',async()=>{
   const files=[...input.files].slice(0,30);
   if(!files.length)return;
-  reconstructBtn.disabled=true;aiStatus.textContent='Připravuji fotografie a připojuji bezplatný model TRELLIS…';
+  reconstructBtn.disabled=true;aiStatus.textContent='Připravuji fotografie a načítám knihovnu pro spojení s TRELLIS…';
   try{
     const prepared=await Promise.all(files.map(makeUploadImage));
     aiStatus.textContent='Připojuji se k veřejnému výpočetnímu prostoru. Čekání ve frontě může chvíli trvat…';
@@ -140,7 +140,8 @@ reconstructBtn.addEventListener('click',async()=>{
     aiStatus.textContent='Hotovo. AI vytvořila 3D model z '+files.length+' fotografií. Model je načtený níže a můžeš ho exportovat do STL.';
     document.querySelector('#modelViewer').scrollIntoView({behavior:'smooth',block:'start'});
   }catch(e){
-    aiStatus.textContent='Rekonstrukce se nepodařila: '+(e.message||String(e))+'. Bezplatný Space může být ve frontě, mimo provoz nebo může být vyčerpaný denní limit.';
+    const detail=e&&e.message?e.message:String(e);
+    aiStatus.textContent='Rekonstrukce se nepodařila: '+detail+'. Pokud chyba obsahuje „Load failed“, Safari nedokázalo načíst knihovnu nebo spojení s Hugging Face; nejde zatím o chybu fotografie.';
   }finally{reconstructBtn.disabled=false;}
 });
 
