@@ -1,1 +1,5 @@
-fastapi>=0.115\nuvicorn[standard]>=0.30\npython-multipart>=0.0.9\nhttpx>=0.27\npydantic>=2.8\n
+fastapi>=0.115
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9
+httpx>=0.27
+pydantic>=2.8
