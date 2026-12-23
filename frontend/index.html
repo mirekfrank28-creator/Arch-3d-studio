@@ -65,7 +65,7 @@ exportStl.addEventListener('click',()=>{const target=Number(targetModelWidth.val
 clearModel.addEventListener('click',()=>{modelViewer.removeAttribute('src');modelWrap.style.display='none';modelInput.value='';measurePanel.style.display='none';modelDimensions=null;applyModelScale.disabled=true;exportStl.disabled=true;if(modelUrl)URL.revokeObjectURL(modelUrl);modelUrl=null;clearModel.disabled=true;modelStatus.textContent='Model byl odebrán. Nahraj soubor GLB pro zobrazení.';});
 btn.addEventListener('click',()=>{const width=Number(document.querySelector('#width').value);if(!Number.isFinite(width)||width<10||width>500){status.textContent='Šířka modelu musí být 10 až 500 mm.';return;}
 const data={photo_count:input.files.length,mode:document.querySelector('#mode').value,object_type:document.querySelector('#objectType').value,detail:document.querySelector('#detail').value,target_width_mm:width,add_base:document.querySelector('#base').checked};
-status.textContent='Zadání je připravené: '+data.photo_count+' fotografií, typ objektu: '+data.object_type+', cílový rozměr '+width+' mm, detail '+data.detail+'. AI výpočet a STL export budou doplněny až po ověření skutečně bezplatné výpočetní možnosti. Fotografie se nyní nikam nenahrávají.';
+status.textContent='Zadání je připravené: '+data.photo_count+' fotografií, typ objektu: '+data.object_type+', cílový rozměr '+width+' mm, detail '+data.detail+'. AI rekonstrukce fotografií bude doplněna až po ověření skutečně bezplatné výpočetní možnosti; STL se exportuje z již hotového GLB modelu. Fotografie se nyní nikam nenahrávají.';
 });
 window.addEventListener('beforeunload',()=>{clearPreview();if(modelUrl)URL.revokeObjectURL(modelUrl);});
 </script><!-- Fresh Pages deployment trigger: 2026-12-23 -->
