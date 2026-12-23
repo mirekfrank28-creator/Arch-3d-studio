@@ -1,6 +1,6 @@
 # Arch3D Studio
 
-Web app starter for converting photographs of buildings into detailed 3D models intended for FDM printing.
+Web app starter for converting photographs of arbitrary objects into detailed 3D models intended for FDM printing.
 
 ## Current status
 This is an MVP scaffold. It does **not** yet run an AI reconstruction model or produce real STL files. Real generation starts only after a cloud GPU worker is deployed and configured. No fake model downloads are provided.
@@ -11,7 +11,7 @@ This is an MVP scaffold. It does **not** yet run an AI reconstruction model or p
 - GPU inference runs separately from the web server. Configure `GPU_WORKER_URL` and `GPU_WORKER_TOKEN` as server-side environment variables.
 
 ## Reconstruction strategy
-1. Single image: evaluate a suitable image-to-3D model (TRELLIS.2 is a candidate; verify its current license, hardware requirements and output quality before deployment). Hidden sides are inferred, not recovered.
+1. Single image: evaluate a suitable image-to-3D model for arbitrary object categories. Hidden sides are inferred, not recovered.
 2. Multiple overlapping views: COLMAP / structure-from-motion for more faithful geometry.
 3. Architectural refinement: constraints for verticals, repeated windows, roof lines, radial wings, courtyard and perimeter walls.
 4. Mesh processing: remove floating shells, repair normals, validate manifoldness and wall thickness.
@@ -33,7 +33,7 @@ Open `frontend/index.html` in a browser. Set `API_BASE` in the page if the API i
 - Never expose the worker token in frontend code. Use private object storage and expiring download URLs.
 
 ## First benchmark
-Plzeň prison complex: radial wings around a central domed hub, repeated windows, roof structures and perimeter wall. Compare silhouette and plan against aerial/multi-angle references. Mark inferred geometry clearly.
+Use a varied set of objects: a simple household object, a vehicle, a figurine and the Plzeň prison complex. This tests general shape recovery before specialized architectural refinement. Mark inferred geometry clearly.
 
 ## Roadmap
 - [ ] Private object storage and signed uploads
