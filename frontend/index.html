@@ -44,8 +44,7 @@ window.arch3dLoadForExport=async file=>{const buffer=await file.arrayBuffer();co
 window.arch3dInspectGeometry=()=>{if(!exportScene)throw new Error('Model není načten.');let meshes=0,triangles=0,degenerate=0,nonFinite=0,missingPositions=0,boundaryEdges=0,nonManifoldEdges=0,topologySkipped=false;const topologyLimit=250000;exportScene.traverse(o=>{if(!o.isMesh||!o.geometry)return;meshes++;const g=o.geometry,p=g.attributes.position;if(!p){missingPositions++;return;}const idx=g.index,count=idx?idx.count:p.count,meshTriangles=Math.floor(count/3);triangles+=meshTriangles;if(meshTriangles>topologyLimit){topologySkipped=true;const a=new THREE.Vector3(),b=new THREE.Vector3(),d=new THREE.Vector3();for(let i=0;i+2<count;i+=3){const ia=idx?idx.getX(i):i,ib=idx?idx.getX(i+1):i+1,ic=idx?idx.getX(i+2):i+2;a.fromBufferAttribute(p,ia);b.fromBufferAttribute(p,ib);d.fromBufferAttribute(p,ic);if(![a.x,a.y,a.z,b.x,b.y,b.z,d.x,d.y,d.z].every(Number.isFinite))nonFinite++;else if(new THREE.Vector3().subVectors(b,a).cross(new THREE.Vector3().subVectors(d,a)).lengthSq()<1e-16)degenerate++;}return;}const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),vertexIds=new Map(),edges=new Map();const vertexId=i=>{a.fromBufferAttribute(p,i);const key=[a.x,a.y,a.z].map(v=>Math.round(v*1e6)).join(',');if(!vertexIds.has(key))vertexIds.set(key,vertexIds.size);return vertexIds.get(key);};const addEdge=(u,v)=>{if(u===v)return;const key=u<v?u+':'+v:v+':'+u;edges.set(key,(edges.get(key)||0)+1);};for(let i=0;i+2<count;i+=3){const ia=idx?idx.getX(i):i,ib=idx?idx.getX(i+1):i+1,ic=idx?idx.getX(i+2):i+2;a.fromBufferAttribute(p,ia);b.fromBufferAttribute(p,ib);c.fromBufferAttribute(p,ic);if(![a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z].every(Number.isFinite)){nonFinite++;continue;}if(new THREE.Vector3().subVectors(b,a).cross(new THREE.Vector3().subVectors(c,a)).lengthSq()<1e-16)degenerate++;const u=vertexId(ia),v=vertexId(ib),w=vertexId(ic);addEdge(u,v);addEdge(v,w);addEdge(w,u);}for(const n of edges.values()){if(n===1)boundaryEdges++;else if(n>2)nonManifoldEdges++;}});return{meshes,triangles,degenerate,nonFinite,missingPositions,boundaryEdges,nonManifoldEdges,topologySkipped};};
 window.arch3dExportStl=targetMm=>{if(!exportScene||!sourceLargestMm)throw new Error('Nejdříve nahraj GLB model.');const clone=exportScene.clone(true);clone.updateMatrixWorld(true);const factor=(targetMm/sourceLargestMm)*1000;clone.scale.multiplyScalar(factor);clone.updateMatrixWorld(true);const data=exporter.parse(clone,{binary:true});const blob=new Blob([data],{type:'application/sla'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='arch3d-model.stl';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);};
 </script>
-<script type="module">
-import { Client } from 'https://cdn.jsdelivr.net/npm/@gradio/client@1.15.0/+esm';
+<script>
 const input=document.querySelector('#photos'),reconstructBtn=document.querySelector('#reconstruct'),aiStatus=document.querySelector('#aiStatus'),choosePhotos=document.querySelector('#choosePhotos'),list=document.querySelector('#filelist'),preview=document.querySelector('#preview'),quality=document.querySelector('#quality'),btn=document.querySelector('#prepare'),status=document.querySelector('#status');
 let urls=[];let photoRevision=0;let modelUrl=null;
 choosePhotos.addEventListener('click',()=>input.click());
@@ -87,6 +86,30 @@ async function makeUploadImage(file){
     return new File([blob],(file.name||'photo').replace(/\.[^.]+$/,'')+'.png',{type:'image/png'});
   } finally { URL.revokeObjectURL(url); }
 }
+const TRELLIS='https://trellis-community-trellis.hf.space';
+async function uploadToTrellis(file){
+  const form=new FormData();form.append('files',file,file.name);
+  const response=await fetch(TRELLIS+'/gradio_api/upload',{method:'POST',body:form});
+  if(!response.ok)throw new Error('Nahrání fotografie do TRELLIS selhalo (HTTP '+response.status+').');
+  const paths=await response.json();
+  if(!Array.isArray(paths)||!paths[0])throw new Error('TRELLIS nevrátil cestu nahrané fotografie.');
+  return {path:paths[0],url:paths[0],orig_name:file.name,size:file.size,mime_type:file.type,meta:{_type:'gradio.FileData'}};
+}
+async function trellisCall(endpoint,data){
+  const name=endpoint.replace(/^\\//,'');
+  const response=await fetch(TRELLIS+'/gradio_api/call/'+name,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data})});
+  if(!response.ok)throw new Error('TRELLIS API '+endpoint+' odmítlo požadavek (HTTP '+response.status+').');
+  const queued=await response.json();
+  if(!queued.event_id)throw new Error('TRELLIS nevrátil ID úlohy.');
+  const resultResponse=await fetch(TRELLIS+'/gradio_api/call/'+name+'/'+queued.event_id);
+  if(!resultResponse.ok)throw new Error('Nelze načíst výsledek úlohy TRELLIS (HTTP '+resultResponse.status+').');
+  const stream=await resultResponse.text();
+  const complete=[...stream.matchAll(/event: complete\\s*\\ndata: (.+)/g)].pop();
+  const failure=[...stream.matchAll(/event: error\\s*\\ndata: (.+)/g)].pop();
+  if(failure)throw new Error('TRELLIS: '+failure[1]);
+  if(!complete)throw new Error('TRELLIS úloha skončila bez výsledku: '+stream.slice(-400));
+  return JSON.parse(complete[1]);
+}
 async function loadGeneratedGlb(file){
   if(modelUrl)URL.revokeObjectURL(modelUrl);
   modelUrl=URL.createObjectURL(file);modelViewer.src=modelUrl;modelViewer.scale='1 1 1';
@@ -107,44 +130,36 @@ async function loadGeneratedGlb(file){
 reconstructBtn.addEventListener('click',async()=>{
   const files=[...input.files].slice(0,30);
   if(!files.length)return;
-  reconstructBtn.disabled=true;aiStatus.textContent='Připravuji fotografie a načítám knihovnu pro spojení s TRELLIS…';
+  reconstructBtn.disabled=true;aiStatus.textContent='Připravuji fotografie pro přímé REST API TRELLIS…';
   try{
     const prepared=await Promise.all(files.map(makeUploadImage));
-    aiStatus.textContent='Připojuji se k veřejnému výpočetnímu prostoru. Čekání ve frontě může chvíli trvat…';
-    const app=await Client.connect('https://trellis-community-trellis.hf.space');
-    const api=await app.view_api();
-    const names=Object.keys(api.named_endpoints||{});
-    const genName=names.find(n=>n.includes('generate_and_extract_glb'));
-    const preSingle=names.find(n=>n.includes('preprocess_image')&&!n.includes('preprocess_images'));
-    const preMulti=names.find(n=>n.includes('preprocess_images'));
-    if(!genName)throw new Error('Veřejný model změnil své API; nelze bezpečně určit generovací endpoint.');
-    let image=prepared[0],gallery=[];
-    if(files.length>1&&preMulti){
-      const rawGallery=prepared.map(file=>[file,'']);
-      const processed=await app.predict(preMulti,[rawGallery]);
-      gallery=processed.data[0]||rawGallery;
-    }else if(preSingle){
-      const processed=await app.predict(preSingle,[prepared[0]]);
-      image=processed.data[0]||prepared[0];
+    aiStatus.textContent='Nahrávám fotografie do veřejného prostoru TRELLIS…';
+    const uploaded=await Promise.all(prepared.map(uploadToTrellis));
+    let image=uploaded[0],gallery=[];
+    if(files.length>1){
+      aiStatus.textContent='TRELLIS připravuje více pohledů…';
+      const pre=await trellisCall('preprocess_images',[uploaded.map(file=>[file,''])]);
+      gallery=pre[0]||[];
+      if(!gallery.length)throw new Error('Předzpracování více pohledů nevrátilo fotografie.');
+    }else{
+      const pre=await trellisCall('preprocess_image',[uploaded[0]]);
+      image=pre[0]||uploaded[0];
     }
-    const multi=files.length>1&&gallery.length>1;
-    aiStatus.textContent='AI právě rekonstruuje objekt a připravuje GLB. Nezavírej tuto stránku; běh může trvat až přibližně dvě minuty.';
-    const result=await app.predict(genName,[image,gallery,multi,Math.floor(Math.random()*2147483000),7.5,12,3,12,'stochastic',0.95,1024]);
-    const candidates=[result.data?.[3],result.data?.[2]];
-    const output=candidates.find(x=>x&&(x.url||x.path));
-    if(!output)throw new Error('Model doběhl, ale nevrátil soubor GLB v očekávaném formátu.');
-    const response=await fetch(output.url||output.path);
-    if(!response.ok)throw new Error('Nepodařilo se stáhnout vytvořený GLB model.');
-    const modelFile=new File([await response.blob()],'arch3d-rekonstrukce.glb',{type:'model/gltf-binary'});
+    aiStatus.textContent='Fotografie jsou připravené. TRELLIS nyní vytváří 3D geometrii a GLB; může to trvat několik minut…';
+    const result=await trellisCall('generate_and_extract_glb',[image,gallery,files.length>1,Math.floor(Math.random()*2147483000),7.5,12,3,12,'stochastic',0.95,1024]);
+    const output=result?.[3]||result?.[2];
+    const outputUrl=output?.url||(output?.path?TRELLIS+'/gradio_api/file='+encodeURIComponent(output.path):null);
+    if(!outputUrl)throw new Error('TRELLIS dokončil úlohu, ale nevrátil soubor GLB.');
+    const download=await fetch(outputUrl);
+    if(!download.ok)throw new Error('Stažení GLB selhalo (HTTP '+download.status+').');
+    const modelFile=new File([await download.blob()],'arch3d-rekonstrukce.glb',{type:'model/gltf-binary'});
     await loadGeneratedGlb(modelFile);
-    aiStatus.textContent='Hotovo. AI vytvořila 3D model z '+files.length+' fotografií. Model je načtený níže a můžeš ho exportovat do STL.';
+    aiStatus.textContent='Hotovo. TRELLIS vytvořil 3D model z '+files.length+' fotografií. Model je připravený k prohlížení a exportu STL.';
     document.querySelector('#modelViewer').scrollIntoView({behavior:'smooth',block:'start'});
   }catch(e){
-    const detail=e&&e.message?e.message:String(e);
-    aiStatus.textContent='Rekonstrukce se nepodařila: '+detail+'. Pokud chyba obsahuje „Load failed“, Safari nedokázalo načíst knihovnu nebo spojení s Hugging Face; nejde zatím o chybu fotografie.';
+    aiStatus.textContent='Rekonstrukce se nepodařila: '+(e.message||String(e))+'. Pokud se objeví chyba CORS nebo Load failed, veřejný Space blokuje přímé spojení z prohlížeče; pak bude nutná serverová mezivrstva.';
   }finally{reconstructBtn.disabled=false;}
 });
-
 window.addEventListener('beforeunload',()=>{clearPreview();if(modelUrl)URL.revokeObjectURL(modelUrl);});
 </script><!-- Fresh Pages deployment trigger: 2026-12-23 -->
 </body></html>
