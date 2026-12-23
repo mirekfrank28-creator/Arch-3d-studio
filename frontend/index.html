@@ -1,36 +1,53 @@
 <!doctype html>
-<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="cs">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10151d"><meta name="description" content="Arch3D Studio – příprava fotografií budov pro 3D rekonstrukci.">
 <title>Arch3D Studio</title>
 <style>
-:root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#101318;color:#f4f6fa}*{box-sizing:border-box}
-body{margin:0;padding:24px;max-width:900px;margin:auto}header{margin:18px 0 28px}h1{font-size:clamp(30px,6vw,44px);margin:0 0 8px}
-p{color:#aab3c2;line-height:1.5}.panel{background:#1a2029;border:1px solid #303a49;border-radius:18px;padding:20px;margin:16px 0}
-.drop{border:2px dashed #59677a;border-radius:14px;padding:25px;text-align:center}label{display:block;color:#cbd3df;margin:14px 0 6px}
-select,input[type=number]{background:#111720;color:white;border:1px solid #465365;border-radius:9px;padding:10px;width:100%}
-button{background:#c7f36a;color:#14200a;border:0;border-radius:11px;padding:13px 18px;font-weight:700;width:100%;margin-top:16px}
-button:disabled{opacity:.45}.notice{background:#332b18;border:1px solid #6d5929;padding:12px;border-radius:10px;color:#f5d994}
-small{color:#9ba8b9}#filelist{white-space:pre-wrap;color:#dce4ef;margin-top:12px}
-</style></head><body>
-<header><small>PHOTO → 3D → STL</small><h1>Arch3D Studio</h1><p>Proměň fotografie skutečných budov v 3D model připravený pro tisk.</p></header>
-<section class="panel"><h2>1. Fotografie budovy</h2><div class="drop" id="drop">
-<strong>Vyber fotografie nebo je sem přetáhni</strong><p>JPG, PNG, WEBP · max. 20 MB / soubor · až 30 pohledů</p>
-<input id="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple></div><div id="filelist">Zatím nejsou vybrány žádné fotografie.</div></section>
-<section class="panel"><h2>2. Nastavení modelu</h2>
-<label>Rekonstrukce</label><select id="mode"><option value="multi_view">Více fotografií – přesnější geometrie</option><option value="single_image">Jedna fotografie – AI odhad skrytých částí</option></select>
-<label>Detail</label><select id="detail"><option value="balanced">Vyvážený</option><option value="high" selected>Vysoký</option><option value="ultra">Maximální</option></select>
-<label>Šířka modelu (mm)</label><input id="width" type="number" min="10" max="500" value="150">
-<label><input id="base" type="checkbox" checked style="width:auto"> Přidat podložku</label>
-<button id="generate" disabled>Ověřit dostupnost generování</button>
-<p id="status" class="notice">Rozhraní je připravené. Skutečné generování se aktivuje po připojení cloudového GPU workeru. Zatím nevytváříme falešné STL.</p></section>
+:root{color-scheme:dark;--bg:#10151d;--panel:#1a2330;--line:#344253;--muted:#aab7c8;--accent:#c8f078;--text:#f4f7fb}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,sans-serif}
+main{width:min(900px,100%);margin:auto;padding:calc(18px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
+header{padding:16px 2px 22px}header small{color:var(--accent);font-weight:800;letter-spacing:.13em}h1{font-size:clamp(32px,8vw,48px);line-height:1.05;margin:9px 0}h2{font-size:19px;margin:0 0 12px}p{color:var(--muted);margin:8px 0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0}
+.drop{border:2px dashed #64758b;border-radius:14px;padding:22px 14px;text-align:center;background:#141c27}
+input,select,button{font:inherit}input[type=file]{display:block;width:100%;margin-top:14px;color:var(--muted)}
+label{display:block;margin:14px 0 6px;color:#d9e2ed;font-size:14px}
+select,input[type=number]{width:100%;padding:12px;border:1px solid #536276;border-radius:10px;background:#111923;color:white}
+.check{display:flex;align-items:center;gap:10px}.check input{width:20px;height:20px;accent-color:var(--accent)}
+button{border:0;border-radius:12px;padding:14px 18px;font-weight:800;background:var(--accent);color:#18210e;width:100%;margin-top:14px}
+button:disabled{opacity:.45}.subtle{font-size:13px}.notice{border:1px solid #806b35;background:#342d1c;color:#f5dfa4;padding:13px;border-radius:12px}
+#preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.thumb{position:relative;overflow:hidden;border-radius:10px;background:#101720;aspect-ratio:4/3;border:1px solid var(--line)}
+.thumb img{width:100%;height:100%;object-fit:cover}.thumb span{position:absolute;bottom:0;left:0;right:0;padding:5px 7px;background:#000b;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#filelist{font-size:13px;color:var(--muted);white-space:pre-wrap;margin-top:10px}
+.pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:4px 9px;color:var(--muted);font-size:12px;margin:3px 4px 0 0}
+footer{text-align:center;color:#8391a3;font-size:12px;padding:18px}
+@media(min-width:650px){#preview{grid-template-columns:repeat(4,minmax(0,1fr))}.panel{padding:22px}}
+</style></head>
+<body><main>
+<header><small>FOTOGRAFIE → 3D MODEL</small><h1>Arch3D Studio</h1><p>Příprava fotografií skutečných budov pro detailní 3D rekonstrukci a následný tisk.</p><span class="pill">Mobilní rozhraní</span><span class="pill">Bez placených služeb</span><span class="pill">Až 30 fotografií</span></header>
+<section class="panel"><h2>1. Vyber fotografie budovy</h2><div class="drop"><strong>Vyber jednu nebo více fotografií</strong><p class="subtle">Nejlepší výsledek: různé úhly s překrývajícími se záběry. JPG, PNG nebo WEBP · max. 20 MB na fotografii.</p><input id="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple capture="environment"></div><div id="filelist">Zatím nejsou vybrány žádné fotografie.</div><div id="preview"></div></section>
+<section class="panel"><h2>2. Parametry modelu</h2><label for="mode">Způsob rekonstrukce</label><select id="mode"><option value="multi_view">Více fotografií – přesnější geometrie</option><option value="single_image">Jedna fotografie – odhad skrytých částí</option></select><label for="detail">Požadovaný detail</label><select id="detail"><option value="balanced">Vyvážený</option><option value="high" selected>Vysoký</option><option value="ultra">Maximální</option></select><label for="width">Cílová šířka modelu (mm)</label><input id="width" type="number" min="10" max="500" step="1" value="150"><label class="check"><input id="base" type="checkbox" checked> Přidat tiskovou podložku</label><button id="prepare" disabled>Připravit zadání</button><p id="status" class="notice" role="status">Tato verze umí bezpečně vybrat a zkontrolovat fotografie. Samotná AI rekonstrukce a export STL zatím nejsou aktivní – žádné falešné generování nepředstíráme.</p></section>
+<section class="panel"><h2>Jak fotit pro dobrý výsledek</h2><p>• Obejdi budovu a foť z více stran.</p><p>• Zachovej překryv sousedních záběrů a drž budovu ostře.</p><p>• Přidej pohled na střechu a pokud možno i půdorys nebo letecký pohled.</p><p>• Jedna fotografie nedokáže odhalit skryté stěny – ty musí být odhadnuté.</p></section>
+<footer>Arch3D Studio · Vývojová verze · Bez placených API a předplatného</footer>
+</main>
 <script>
-const input=document.querySelector('#photos'),list=document.querySelector('#filelist'),btn=document.querySelector('#generate'),status=document.querySelector('#status');
-const apiBase=window.API_BASE||'http://localhost:8000';
-function refresh(){const fs=[...input.files];list.textContent=fs.length?fs.map(f=>f.name+' · '+(f.size/1048576).toFixed(1)+' MB').join('\n'):'Zatím nejsou vybrány žádné fotografie.';btn.disabled=!fs.length;}
-input.addEventListener('change',refresh);const drop=document.querySelector('#drop');
-drop.addEventListener('dragover',e=>{e.preventDefault();drop.style.borderColor='#c7f36a'});
-drop.addEventListener('dragleave',()=>drop.style.borderColor='#59677a');
-drop.addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files.length){input.files=e.dataTransfer.files;refresh();}});
-btn.addEventListener('click',async()=>{status.textContent='Kontroluji dostupnost cloudového workeru…';try{
-const r=await fetch(apiBase+'/api/health');const d=await r.json();status.textContent=d.worker_configured?'GPU worker je nakonfigurován. Další krok: odeslat úlohu.':'API funguje, ale GPU worker není nakonfigurován.';
-}catch(e){status.textContent='API není dostupné. Nejprve nasaď backend a cloudový GPU worker.';}});
+const input=document.querySelector('#photos'),list=document.querySelector('#filelist'),preview=document.querySelector('#preview'),btn=document.querySelector('#prepare'),status=document.querySelector('#status');
+let urls=[];
+function clearPreview(){urls.forEach(URL.revokeObjectURL);urls=[];preview.replaceChildren();}
+function refresh(){clearPreview();const files=[...input.files];const valid=files.filter(f=>['image/jpeg','image/png','image/webp'].includes(f.type)&&f.size<=20*1024*1024);
+list.textContent=files.length?files.map(f=>f.name+' · '+(f.size/1048576).toFixed(1)+' MB'+(valid.includes(f)?'':' · NEPLATNÝ SOUBOR')).join('\n'):'Zatím nejsou vybrány žádné fotografie.';
+valid.slice(0,30).forEach(f=>{const url=URL.createObjectURL(f);urls.push(url);const card=document.createElement('div');card.className='thumb';const img=document.createElement('img');img.src=url;img.alt=f.name;const name=document.createElement('span');name.textContent=f.name;card.append(img,name);preview.append(card);});
+btn.disabled=!valid.length||valid.length!==files.length||files.length>30;
+if(files.length>30)status.textContent='Vyber maximálně 30 fotografií.';
+else if(valid.length!==files.length)status.textContent='Některé soubory mají nepodporovaný formát nebo překračují limit 20 MB.';
+else status.textContent=files.length?'Fotografie jsou vybrané a zobrazené v náhledu. Můžeš připravit zadání.':'Vyber fotografie budovy.';
+}
+input.addEventListener('change',refresh);
+btn.addEventListener('click',()=>{const width=Number(document.querySelector('#width').value);if(!Number.isFinite(width)||width<10||width>500){status.textContent='Šířka modelu musí být 10 až 500 mm.';return;}
+const data={photo_count:input.files.length,mode:document.querySelector('#mode').value,detail:document.querySelector('#detail').value,target_width_mm:width,add_base:document.querySelector('#base').checked};
+status.textContent='Zadání je připravené: '+data.photo_count+' fotografií, šířka '+width+' mm, detail '+data.detail+'. AI výpočet a STL export budou doplněny až po ověření skutečně bezplatné výpočetní možnosti. Fotografie se nyní nikam nenahrávají.';
+});
+window.addEventListener('beforeunload',clearPreview);
 </script></body></html>
