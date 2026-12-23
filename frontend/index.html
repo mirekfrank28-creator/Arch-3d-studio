@@ -111,7 +111,7 @@ reconstructBtn.addEventListener('click',async()=>{
   try{
     const prepared=await Promise.all(files.map(makeUploadImage));
     aiStatus.textContent='Připojuji se k veřejnému výpočetnímu prostoru. Čekání ve frontě může chvíli trvat…';
-    const app=await Client.connect('trellis-community/TRELLIS');
+    const app=await Client.connect('https://trellis-community-trellis.hf.space');
     const api=await app.view_api();
     const names=Object.keys(api.named_endpoints||{});
     const genName=names.find(n=>n.includes('generate_and_extract_glb'));
